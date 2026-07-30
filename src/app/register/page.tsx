@@ -1,0 +1,573 @@
+"use client";
+
+import { useState } from "react";
+import { eventConfig } from "../../config/event";
+import { calculatePrice, formatCurrency } from "../../lib/pricing";
+
+export default function RegistrationPage() {
+  const [fullName, setFullName] = useState("");
+  const [email, setEmail] = useState("");
+  const [phone, setPhone] = useState("");
+  const [batchYear, setBatchYear] = useState("");
+
+  const [hasAdditionalAttendees, setHasAdditionalAttendees] = useState(false);
+
+  const [guestPurpose, setGuestPurpose] = useState("");
+  const [adultCount, setAdultCount] = useState(0);
+  const [childCount, setChildCount] = useState(0);
+
+  const [amountPaid, setAmountPaid] = useState("");
+  const [informationConfirmed, setInformationConfirmed] = useState(false);
+  const [receipt, setReceipt] = useState<File | null>(null);
+  const [formError, setFormError] = useState("");
+
+  const price = calculatePrice(adultCount, childCount);
+
+  function handleAdditionalAttendeesChange(value: boolean) {
+    setFormError("");
+    setHasAdditionalAttendees(value);
+
+    if (!value) {
+      setGuestPurpose("");
+      setAdultCount(0);
+      setChildCount(0);
+    }
+  }
+
+  function handleReceiptChange(event: React.ChangeEvent<HTMLInputElement>) {
+    setFormError("");
+
+    const file = event.target.files?.[0];
+
+    if (!file) {
+      setReceipt(null);
+      return;
+    }
+
+    const allowedTypes: readonly string[] = eventConfig.receipt.acceptedTypes;
+    const maximumSize = eventConfig.receipt.maximumSizeInBytes;
+
+    if (!allowedTypes.includes(file.type)) {
+      setReceipt(null);
+      event.target.value = "";
+
+      setFormError("Please upload a JPG, PNG or WEBP receipt image.");
+
+      return;
+    }
+
+    if (file.size > maximumSize) {
+      setReceipt(null);
+      event.target.value = "";
+
+      setFormError("The receipt image must be smaller than 5 MB.");
+
+      return;
+    }
+
+    setReceipt(file);
+  }
+
+  function handleSubmit(event: React.FormEvent<HTMLFormElement>) {
+    event.preventDefault();
+    setFormError("");
+
+    const paidAmount = Number(amountPaid);
+
+    if (!fullName.trim()) {
+      setFormError("Please enter your full name.");
+      return;
+    }
+
+    if (!email.trim()) {
+      setFormError("Please enter your email address.");
+      return;
+    }
+
+    if (!phone.trim()) {
+      setFormError("Please enter your WhatsApp or mobile number.");
+      return;
+    }
+
+    if (!batchYear.trim()) {
+      setFormError("Please enter your batch or year.");
+      return;
+    }
+
+    if (hasAdditionalAttendees && adultCount === 0 && childCount === 0) {
+      setFormError("Please enter at least one additional adult or child.");
+      return;
+    }
+
+    if (hasAdditionalAttendees && !guestPurpose.trim()) {
+      setFormError("Please mention who will be joining you.");
+      return;
+    }
+
+    if (
+      !Number.isInteger(adultCount) ||
+      adultCount < 0 ||
+      adultCount > eventConfig.attendance.maximumAdditionalAdults
+    ) {
+      setFormError("Additional adult count must be between 0 and 2.");
+      return;
+    }
+
+    if (!Number.isInteger(childCount) || childCount < 0) {
+      setFormError("Child count must be a non-negative whole number.");
+      return;
+    }
+
+    if (!Number.isFinite(paidAmount) || paidAmount <= 0) {
+      setFormError("Please enter a valid amount paid.");
+      return;
+    }
+
+    if (!receipt) {
+      setFormError("Please upload the payment receipt.");
+      return;
+    }
+
+    if (!informationConfirmed) {
+      setFormError("Please confirm that the provided information is correct.");
+      return;
+    }
+
+    const formData = {
+      fullName: fullName.trim(),
+      email: email.trim().toLowerCase(),
+      phone: phone.trim(),
+      batchYear: batchYear.trim(),
+
+      hasAdditionalAttendees,
+
+      guestPurpose: hasAdditionalAttendees ? guestPurpose.trim() : null,
+
+      alumnaeCount: price.alumnaeCount,
+      adultCount: price.adultCount,
+      childCount: price.childCount,
+      totalPeople: price.totalPeople,
+
+      alumnaeAmount: price.alumnaeAmount,
+      adultAmount: price.adultAmount,
+      childAmount: price.childAmount,
+      expectedAmount: price.expectedAmount,
+
+      amountPaid: paidAmount,
+
+      receipt: {
+        name: receipt.name,
+        type: receipt.type,
+        size: receipt.size,
+      },
+
+      informationConfirmed,
+    };
+
+    console.log("Valid registration form:", formData);
+  }
+
+  return (
+    <main className="min-h-screen bg-gray-100 px-4 py-10">
+      <section className="mx-auto max-w-2xl rounded-xl bg-white p-6 shadow-sm sm:p-8">
+        <div className="border-b border-gray-200 pb-6">
+          <p className="text-sm font-semibold uppercase tracking-wide text-gray-500">
+            Ceylon Ladies&apos; Campus
+          </p>
+
+          <h1 className="mt-2 text-3xl font-bold text-gray-900">
+            {eventConfig.name}
+          </h1>
+
+          <p className="mt-2 text-gray-600">
+            Complete the form below to register for the reunion.
+          </p>
+        </div>
+
+        <form className="mt-8 space-y-8" onSubmit={handleSubmit}>
+          <div>
+            <h2 className="text-xl font-semibold text-gray-900">
+              Alumnae details
+            </h2>
+
+            <div className="mt-5 grid gap-5">
+              <div>
+                <label
+                  htmlFor="fullName"
+                  className="mb-2 block text-sm font-medium text-gray-700"
+                >
+                  Full name
+                </label>
+
+                <input
+                  id="fullName"
+                  name="fullName"
+                  type="text"
+                  value={fullName}
+                  onChange={(event) => setFullName(event.target.value)}
+                  className="w-full rounded-lg border border-gray-300 px-3 py-2.5 text-gray-900 outline-none focus:border-gray-600"
+                  required
+                />
+              </div>
+
+              <div>
+                <label
+                  htmlFor="email"
+                  className="mb-2 block text-sm font-medium text-gray-700"
+                >
+                  Email address
+                </label>
+
+                <input
+                  id="email"
+                  name="email"
+                  type="email"
+                  value={email}
+                  onChange={(event) => setEmail(event.target.value)}
+                  className="w-full rounded-lg border border-gray-300 px-3 py-2.5 text-gray-900 outline-none focus:border-gray-600"
+                  required
+                />
+
+                <p className="mt-1.5 text-sm text-gray-500">
+                  Your QR ticket will be sent to this email.
+                </p>
+              </div>
+
+              <div>
+                <label
+                  htmlFor="phone"
+                  className="mb-2 block text-sm font-medium text-gray-700"
+                >
+                  WhatsApp / mobile number
+                </label>
+
+                <input
+                  id="phone"
+                  name="phone"
+                  type="tel"
+                  value={phone}
+                  onChange={(event) => setPhone(event.target.value)}
+                  className="w-full rounded-lg border border-gray-300 px-3 py-2.5 text-gray-900 outline-none focus:border-gray-600"
+                  required
+                />
+              </div>
+
+              <div>
+                <label
+                  htmlFor="batchYear"
+                  className="mb-2 block text-sm font-medium text-gray-700"
+                >
+                  Batch / year
+                </label>
+
+                <input
+                  id="batchYear"
+                  name="batchYear"
+                  type="text"
+                  value={batchYear}
+                  onChange={(event) => setBatchYear(event.target.value)}
+                  placeholder="Example: 2010 A/L"
+                  className="w-full rounded-lg border border-gray-300 px-3 py-2.5 text-gray-900 outline-none focus:border-gray-600"
+                  required
+                />
+              </div>
+            </div>
+          </div>
+
+          <div className="border-t border-gray-200 pt-8">
+            <h2 className="text-xl font-semibold text-gray-900">
+              Attendance details
+            </h2>
+
+            <div className="mt-5 rounded-lg border border-gray-200 p-4">
+              <div className="flex items-center justify-between gap-4">
+                <div>
+                  <p className="font-medium text-gray-900">Alumnae member</p>
+
+                  <p className="text-sm text-gray-500">
+                    Your registration includes one alumnae ticket.
+                  </p>
+                </div>
+
+                <p className="font-semibold text-gray-900">
+                  {formatCurrency(eventConfig.pricing.alumnae)}
+                </p>
+              </div>
+            </div>
+
+            <fieldset className="mt-6">
+              <legend className="text-sm font-medium text-gray-700">
+                Will anyone else be joining you?
+              </legend>
+
+              <div className="mt-3 flex gap-6">
+                <label className="flex items-center gap-2">
+                  <input
+                    type="radio"
+                    name="hasAdditionalAttendees"
+                    checked={!hasAdditionalAttendees}
+                    onChange={() => handleAdditionalAttendeesChange(false)}
+                  />
+
+                  <span className="text-gray-700">No</span>
+                </label>
+
+                <label className="flex items-center gap-2">
+                  <input
+                    type="radio"
+                    name="hasAdditionalAttendees"
+                    checked={hasAdditionalAttendees}
+                    onChange={() => handleAdditionalAttendeesChange(true)}
+                  />
+
+                  <span className="text-gray-700">Yes</span>
+                </label>
+              </div>
+            </fieldset>
+
+            {hasAdditionalAttendees && (
+              <div className="mt-6 grid gap-5">
+                <div>
+                  <label
+                    htmlFor="guestPurpose"
+                    className="mb-2 block text-sm font-medium text-gray-700"
+                  >
+                    Who will be joining you?
+                  </label>
+
+                  <input
+                    id="guestPurpose"
+                    name="guestPurpose"
+                    type="text"
+                    value={guestPurpose}
+                    onChange={(event) => setGuestPurpose(event.target.value)}
+                    placeholder="Example: Spouse and children"
+                    className="w-full rounded-lg border border-gray-300 px-3 py-2.5 text-gray-900 outline-none focus:border-gray-600"
+                    required
+                  />
+                </div>
+
+                <div>
+                  <label
+                    htmlFor="adultCount"
+                    className="mb-2 block text-sm font-medium text-gray-700"
+                  >
+                    Number of additional adults
+                  </label>
+
+                  <select
+                    id="adultCount"
+                    name="adultCount"
+                    value={adultCount}
+                    onChange={(event) =>
+                      setAdultCount(Number(event.target.value))
+                    }
+                    className="w-full rounded-lg border border-gray-300 px-3 py-2.5 text-gray-900 outline-none focus:border-gray-600"
+                  >
+                    <option value={0}>0 adults — {formatCurrency(0)}</option>
+
+                    <option value={1}>
+                      1 adult — {formatCurrency(eventConfig.pricing.adult)}
+                    </option>
+
+                    <option value={2}>
+                      2 adults — {formatCurrency(eventConfig.pricing.adult * 2)}
+                    </option>
+                  </select>
+                </div>
+
+                <div>
+                  <label
+                    htmlFor="childCount"
+                    className="mb-2 block text-sm font-medium text-gray-700"
+                  >
+                    Number of children
+                  </label>
+
+                  <input
+                    id="childCount"
+                    name="childCount"
+                    type="number"
+                    min={0}
+                    step={1}
+                    value={childCount}
+                    onChange={(event) => {
+                      const value = Number(event.target.value);
+
+                      setChildCount(
+                        Number.isFinite(value)
+                          ? Math.max(0, Math.floor(value))
+                          : 0,
+                      );
+                    }}
+                    className="w-full rounded-lg border border-gray-300 px-3 py-2.5 text-gray-900 outline-none focus:border-gray-600"
+                  />
+
+                  <p className="mt-1.5 text-sm text-gray-500">
+                    Each child costs {formatCurrency(eventConfig.pricing.child)}
+                    .
+                  </p>
+                </div>
+              </div>
+            )}
+          </div>
+
+          <div className="border-t border-gray-200 pt-8">
+            <h2 className="text-xl font-semibold text-gray-900">
+              Payment summary
+            </h2>
+
+            <div className="mt-5 space-y-3 rounded-lg bg-gray-50 p-5">
+              <div className="flex justify-between gap-4">
+                <span className="text-gray-600">Alumnae member</span>
+
+                <span className="font-medium text-gray-900">
+                  1 × {formatCurrency(eventConfig.pricing.alumnae)} ={" "}
+                  {formatCurrency(price.alumnaeAmount)}
+                </span>
+              </div>
+
+              {adultCount > 0 && (
+                <div className="flex justify-between gap-4">
+                  <span className="text-gray-600">Additional adults</span>
+
+                  <span className="font-medium text-gray-900">
+                    {adultCount} × {formatCurrency(eventConfig.pricing.adult)} ={" "}
+                    {formatCurrency(price.adultAmount)}
+                  </span>
+                </div>
+              )}
+
+              {childCount > 0 && (
+                <div className="flex justify-between gap-4">
+                  <span className="text-gray-600">Children</span>
+
+                  <span className="font-medium text-gray-900">
+                    {childCount} × {formatCurrency(eventConfig.pricing.child)} ={" "}
+                    {formatCurrency(price.childAmount)}
+                  </span>
+                </div>
+              )}
+
+              <div className="border-t border-gray-200 pt-3">
+                <div className="flex justify-between gap-4">
+                  <span className="font-medium text-gray-700">
+                    Total attendees
+                  </span>
+
+                  <span className="font-semibold text-gray-900">
+                    {price.totalPeople}
+                  </span>
+                </div>
+
+                <div className="mt-2 flex justify-between gap-4 text-lg">
+                  <span className="font-bold text-gray-900">Total payable</span>
+
+                  <span className="font-bold text-gray-900">
+                    {formatCurrency(price.expectedAmount)}
+                  </span>
+                </div>
+              </div>
+            </div>
+
+            <div className="mt-6">
+              <label
+                htmlFor="amountPaid"
+                className="mb-2 block text-sm font-medium text-gray-700"
+              >
+                Amount paid
+              </label>
+
+              <input
+                id="amountPaid"
+                name="amountPaid"
+                type="number"
+                min={0}
+                step={1}
+                value={amountPaid}
+                onChange={(event) => setAmountPaid(event.target.value)}
+                placeholder="Enter the paid amount"
+                className="w-full rounded-lg border border-gray-300 px-3 py-2.5 text-gray-900 outline-none focus:border-gray-600"
+                required
+              />
+
+              {amountPaid && Number(amountPaid) !== price.expectedAmount && (
+                <p className="mt-2 text-sm font-medium text-amber-700">
+                  The amount entered does not match the calculated total. You
+                  may still continue, but the payment will be verified by the
+                  Alumnae Guild.
+                </p>
+              )}
+            </div>
+          </div>
+
+          <div className="mt-6">
+            <label
+              htmlFor="receipt"
+              className="mb-2 block text-sm font-medium text-gray-700"
+            >
+              Payment receipt
+            </label>
+
+            <input
+              id="receipt"
+              name="receipt"
+              type="file"
+              accept="image/jpeg,image/png,image/webp"
+              onChange={handleReceiptChange}
+              className="block w-full rounded-lg border border-gray-300 px-3 py-2.5 text-sm text-gray-700 file:mr-4 file:rounded-md file:border-0 file:bg-gray-100 file:px-4 file:py-2 file:font-medium file:text-gray-700 hover:file:bg-gray-200"
+              required
+            />
+
+            <p className="mt-1.5 text-sm text-gray-500">
+              Upload a JPG, PNG or WEBP image. Maximum size: 5 MB.
+            </p>
+
+            {receipt && (
+              <div className="mt-3 rounded-lg bg-green-50 px-4 py-3 text-sm text-green-800">
+                <p className="font-medium">Receipt selected</p>
+
+                <p className="mt-1">{receipt.name}</p>
+              </div>
+            )}
+          </div>
+
+          <div className="border-t border-gray-200 pt-8">
+            <label className="flex items-start gap-3">
+              <input
+                type="checkbox"
+                checked={informationConfirmed}
+                onChange={(event) =>
+                  setInformationConfirmed(event.target.checked)
+                }
+                className="mt-1"
+                required
+              />
+
+              <span className="text-sm text-gray-700">
+                I confirm that the information, attendee quantities and payment
+                details provided are correct.
+              </span>
+            </label>
+          </div>
+
+          {formError && (
+            <div
+              role="alert"
+              className="rounded-lg border border-red-200 bg-red-50 px-4 py-3 text-sm font-medium text-red-700"
+            >
+              {formError}
+            </div>
+          )}
+
+          <button
+            type="submit"
+            className="w-full rounded-lg bg-gray-900 px-5 py-3 font-semibold text-white hover:bg-gray-800"
+          >
+            Submit Registration
+          </button>
+        </form>
+      </section>
+    </main>
+  );
+}
