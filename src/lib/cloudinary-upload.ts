@@ -46,3 +46,13 @@ export async function deleteReceipt(publicId: string): Promise<void> {
     invalidate: true,
   });
 }
+
+export function generateReceiptUrl(publicId: string): string {
+  return cloudinary.url(publicId, {
+    type: "authenticated",
+    resource_type: "image",
+    sign_url: true,
+    secure: true,
+    expires_at: Math.floor(Date.now() / 1000) + 5 * 60,
+  });
+}

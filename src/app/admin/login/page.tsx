@@ -5,6 +5,7 @@ import { signInWithEmailAndPassword } from "firebase/auth";
 import { FormEvent, useState } from "react";
 
 import { firebaseAuth } from "@/lib/firebase-client";
+import { useRouter } from "next/navigation";
 
 const ADMIN_EMAIL = "hafsanafees21@gmail.com";
 
@@ -14,6 +15,8 @@ export default function AdminLoginPage() {
   const [error, setError] = useState("");
   const [isSubmitting, setIsSubmitting] = useState(false);
   const [loginSuccessful, setLoginSuccessful] = useState(false);
+
+  const router = useRouter();
 
   async function handleSubmit(event: FormEvent<HTMLFormElement>) {
     event.preventDefault();
@@ -39,6 +42,8 @@ export default function AdminLoginPage() {
 
       setLoginSuccessful(true);
       setPassword("");
+
+      router.replace("/admin");
 
       console.log("Admin signed in:", credential.user.email);
     } catch (error: unknown) {
