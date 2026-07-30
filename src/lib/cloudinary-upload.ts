@@ -38,3 +38,11 @@ export function uploadReceipt(
     uploadStream.end(buffer);
   });
 }
+
+export async function deleteReceipt(publicId: string): Promise<void> {
+  await cloudinary.uploader.destroy(publicId, {
+    resource_type: "image",
+    type: "authenticated",
+    invalidate: true,
+  });
+}

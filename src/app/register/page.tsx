@@ -1,8 +1,15 @@
 "use client";
 
 import { useState } from "react";
+
 import { eventConfig } from "../../config/event";
 import { calculatePrice, formatCurrency } from "../../lib/pricing";
+
+type RegistrationResponse = {
+  success: boolean;
+  message: string;
+  registrationId?: string;
+};
 
 export default function RegistrationPage() {
   const [fullName, setFullName] = useState("");
@@ -17,9 +24,12 @@ export default function RegistrationPage() {
   const [childCount, setChildCount] = useState(0);
 
   const [amountPaid, setAmountPaid] = useState("");
-  const [informationConfirmed, setInformationConfirmed] = useState(false);
   const [receipt, setReceipt] = useState<File | null>(null);
+  const [informationConfirmed, setInformationConfirmed] = useState(false);
+
   const [formError, setFormError] = useState("");
+  const [isSubmitting, setIsSubmitting] = useState(false);
+  const [registrationId, setRegistrationId] = useState("");
 
   const price = calculatePrice(adultCount, childCount);
 
@@ -45,6 +55,7 @@ export default function RegistrationPage() {
     }
 
     const allowedTypes: readonly string[] = eventConfig.receipt.acceptedTypes;
+
     const maximumSize = eventConfig.receipt.maximumSizeInBytes;
 
     if (!allowedTypes.includes(file.type)) {
@@ -68,7 +79,7 @@ export default function RegistrationPage() {
     setReceipt(file);
   }
 
-  function handleSubmit(event: React.FormEvent<HTMLFormElement>) {
+  async function handleSubmit(event: React.FormEvent<HTMLFormElement>) {
     event.preventDefault();
     setFormError("");
 
@@ -133,38 +144,96 @@ export default function RegistrationPage() {
       return;
     }
 
-    const formData = {
-      fullName: fullName.trim(),
-      email: email.trim().toLowerCase(),
-      phone: phone.trim(),
-      batchYear: batchYear.trim(),
+    const requestData = new FormData();
 
-      hasAdditionalAttendees,
+    requestData.append("fullName", fullName.trim());
 
-      guestPurpose: hasAdditionalAttendees ? guestPurpose.trim() : null,
+    requestData.append("email", email.trim().toLowerCase());
 
-      alumnaeCount: price.alumnaeCount,
-      adultCount: price.adultCount,
-      childCount: price.childCount,
-      totalPeople: price.totalPeople,
+    requestData.append("phone", phone.trim());
 
-      alumnaeAmount: price.alumnaeAmount,
-      adultAmount: price.adultAmount,
-      childAmount: price.childAmount,
-      expectedAmount: price.expectedAmount,
+    requestData.append("batchYear", batchYear.trim());
 
-      amountPaid: paidAmount,
+    requestData.append(
+      "hasAdditionalAttendees",
+      String(hasAdditionalAttendees),
+    );
 
-      receipt: {
-        name: receipt.name,
-        type: receipt.type,
-        size: receipt.size,
-      },
+    requestData.append(
+      "guestPurpose",
+      hasAdditionalAttendees ? guestPurpose.trim() : "",
+    );
 
-      informationConfirmed,
-    };
+    requestData.append("adultCount", String(adultCount));
 
-    console.log("Valid registration form:", formData);
+    requestData.append("childCount", String(childCount));
+
+    requestData.append("amountPaid", String(paidAmount));
+
+    requestData.append("receipt", receipt);
+
+    setIsSubmitting(true);
+
+    try {
+      const response = await fetch("/api/register", {
+        method: "POST",
+        body: requestData,
+      });
+
+      const result = (await response.json()) as RegistrationResponse;
+
+      if (!response.ok || !result.registrationId) {
+        setFormError(result.message || "Unable to submit the registration.");
+
+        return;
+      }
+
+      setRegistrationId(result.registrationId);
+    } catch (error) {
+      console.error("Registration request failed:", error);
+
+      setFormError("Unable to connect to the server. Please try again.");
+    } finally {
+      setIsSubmitting(false);
+    }
+  }
+
+  if (registrationId) {
+    return (
+      <main className="flex min-h-screen items-center justify-center bg-gray-100 px-4 py-10">
+        <section className="w-full max-w-lg rounded-xl bg-white p-8 text-center shadow-sm">
+          <p className="text-sm font-semibold uppercase tracking-wide text-gray-500">
+            Ceylon Ladies&apos; Campus
+          </p>
+
+          <h1 className="mt-2 text-2xl font-bold text-gray-900">
+            Registration submitted
+          </h1>
+
+          <p className="mt-4 text-gray-600">
+            Your registration and payment receipt have been submitted
+            successfully.
+          </p>
+
+          <p className="mt-2 text-gray-600">
+            Your payment will be verified by the Alumnae Guild.
+          </p>
+
+          <div className="mt-6 rounded-lg bg-gray-100 p-4">
+            <p className="text-sm text-gray-600">Registration ID</p>
+
+            <p className="mt-1 text-xl font-bold text-gray-900">
+              {registrationId}
+            </p>
+          </div>
+
+          <p className="mt-5 text-sm text-gray-500">
+            Keep this registration ID for reference. Your QR ticket will be
+            emailed after payment approval.
+          </p>
+        </section>
+      </main>
+    );
   }
 
   return (
@@ -341,7 +410,7 @@ export default function RegistrationPage() {
                     type="text"
                     value={guestPurpose}
                     onChange={(event) => setGuestPurpose(event.target.value)}
-                    placeholder="Example: Spouse and children"
+                    placeholder="Example: Mother and child"
                     className="w-full rounded-lg border border-gray-300 px-3 py-2.5 text-gray-900 outline-none focus:border-gray-600"
                     required
                   />
@@ -562,9 +631,10 @@ export default function RegistrationPage() {
 
           <button
             type="submit"
-            className="w-full rounded-lg bg-gray-900 px-5 py-3 font-semibold text-white hover:bg-gray-800"
+            disabled={isSubmitting}
+            className="w-full rounded-lg bg-gray-900 px-5 py-3 font-semibold text-white hover:bg-gray-800 disabled:cursor-not-allowed disabled:opacity-60"
           >
-            Submit Registration
+            {isSubmitting ? "Submitting..." : "Submit Registration"}
           </button>
         </form>
       </section>
