@@ -3,10 +3,12 @@
 import { onAuthStateChanged, type User } from "firebase/auth";
 import Link from "next/link";
 import { useParams, useRouter } from "next/navigation";
-import { useEffect, useState } from "react";
+import { useCallback, useEffect, useState } from "react";
 
 import { firebaseAuth } from "@/lib/firebase-client";
 import { formatCurrency } from "@/lib/pricing";
+
+type TicketStatus = "not_sent" | "sending" | "sent" | "failed";
 
 type RegistrationDetails = {
   registrationId: string;
@@ -31,15 +33,27 @@ type RegistrationDetails = {
   expectedAmount: number;
   amountPaid: number;
 
-  receiptOriginalName: string;
+  receiptOriginalName: string | null;
   receiptUrl: string | null;
 
   status: "pending" | "approved" | "rejected";
 
   rejectionReason: string | null;
 
+  qrToken: string | null;
+
   ticketSent: boolean;
+  ticketStatus: TicketStatus;
+  ticketError: string | null;
+  ticketSentAt: string | null;
+  ticketEmailId: string | null;
+
+  approvedAt: string | null;
+  approvedBy: string | null;
+
   checkedIn: boolean;
+  checkedInAt: string | null;
+  checkedInDeviceId: string | null;
 
   createdAt: string | null;
 };
@@ -49,6 +63,36 @@ type RegistrationResponse = {
   registration?: RegistrationDetails;
   message?: string;
 };
+
+type ApprovalResponse = {
+  success: boolean;
+  message: string;
+  emailId?: string;
+  alreadySent?: boolean;
+};
+
+function getStatusClasses(status: RegistrationDetails["status"]): string {
+  if (status === "approved") {
+    return "bg-green-100 text-green-800";
+  }
+
+  if (status === "rejected") {
+    return "bg-red-100 text-red-800";
+  }
+
+  return "bg-amber-100 text-amber-800";
+}
+
+function formatDateTime(value: string | null): string {
+  if (!value) {
+    return "Not available";
+  }
+
+  return new Date(value).toLocaleString("en-LK", {
+    dateStyle: "medium",
+    timeStyle: "short",
+  });
+}
 
 export default function RegistrationDetailsPage() {
   const router = useRouter();
@@ -67,47 +111,56 @@ export default function RegistrationDetailsPage() {
 
   const [isLoading, setIsLoading] = useState(false);
 
+  const [isApproving, setIsApproving] = useState(false);
+
   const [error, setError] = useState("");
+  const [actionMessage, setActionMessage] = useState("");
+  const [actionError, setActionError] = useState("");
 
-  async function loadRegistration(user: User, currentRegistrationId: string) {
-    setError("");
-    setIsLoading(true);
+  const loadRegistration = useCallback(
+    async (user: User, currentRegistrationId: string) => {
+      setError("");
+      setIsLoading(true);
 
-    try {
-      const idToken = await user.getIdToken();
+      try {
+        const idToken = await user.getIdToken();
 
-      const response = await fetch(
-        `/api/admin/registrations/${currentRegistrationId}`,
-        {
-          headers: {
-            Authorization: `Bearer ${idToken}`,
+        const response = await fetch(
+          `/api/admin/registrations/${currentRegistrationId}`,
+          {
+            headers: {
+              Authorization: `Bearer ${idToken}`,
+            },
           },
-        },
-      );
+        );
 
-      const result = (await response.json()) as RegistrationResponse;
+        const result = (await response.json()) as RegistrationResponse;
 
-      if (!response.ok || !result.registration) {
-        setError(result.message ?? "Unable to load registration.");
+        if (!response.ok || !result.registration) {
+          setError(result.message ?? "Unable to load registration.");
 
-        return;
+          return;
+        }
+
+        setRegistration(result.registration);
+      } catch (error) {
+        console.error("Registration loading failed:", error);
+
+        setError("Unable to load registration.");
+      } finally {
+        setIsLoading(false);
       }
-
-      setRegistration(result.registration);
-    } catch (error) {
-      console.error("Registration loading failed:", error);
-
-      setError("Unable to load registration.");
-    } finally {
-      setIsLoading(false);
-    }
-  }
+    },
+    [],
+  );
 
   useEffect(() => {
     const unsubscribe = onAuthStateChanged(firebaseAuth, async (user) => {
       if (!user) {
         setIsCheckingAuth(false);
+
         router.replace("/admin/login");
+
         return;
       }
 
@@ -117,7 +170,62 @@ export default function RegistrationDetailsPage() {
     });
 
     return unsubscribe;
-  }, [registrationId, router]);
+  }, [loadRegistration, registrationId, router]);
+
+  async function handleApproveAndSend() {
+    const user = firebaseAuth.currentUser;
+
+    if (!user || !registration) {
+      setActionError("Admin session is unavailable.");
+
+      return;
+    }
+
+    const confirmed = window.confirm(
+      `Approve ${registration.fullName} and send the QR ticket to ${registration.email}?`,
+    );
+
+    if (!confirmed) {
+      return;
+    }
+
+    setActionMessage("");
+    setActionError("");
+    setIsApproving(true);
+
+    try {
+      const idToken = await user.getIdToken();
+
+      const response = await fetch(
+        `/api/admin/registrations/${registration.registrationId}/approve`,
+        {
+          method: "POST",
+
+          headers: {
+            Authorization: `Bearer ${idToken}`,
+          },
+        },
+      );
+
+      const result = (await response.json()) as ApprovalResponse;
+
+      if (!response.ok) {
+        setActionError(result.message || "Unable to approve registration.");
+
+        return;
+      }
+
+      setActionMessage(result.message);
+
+      await loadRegistration(user, registration.registrationId);
+    } catch (error) {
+      console.error("Approval request failed:", error);
+
+      setActionError("Unable to connect to the server.");
+    } finally {
+      setIsApproving(false);
+    }
+  }
 
   if (isCheckingAuth || isLoading) {
     return (
@@ -181,7 +289,11 @@ export default function RegistrationDetailsPage() {
               </p>
             </div>
 
-            <span className="w-fit rounded-full bg-gray-100 px-3 py-1 text-sm font-medium capitalize text-gray-700">
+            <span
+              className={`w-fit rounded-full px-3 py-1 text-sm font-medium capitalize ${getStatusClasses(
+                registration.status,
+              )}`}
+            >
               {registration.status}
             </span>
           </div>
@@ -218,6 +330,14 @@ export default function RegistrationDetailsPage() {
                 <dt className="text-sm text-gray-500">Batch / year</dt>
 
                 <dd className="mt-1 text-gray-900">{registration.batchYear}</dd>
+              </div>
+
+              <div>
+                <dt className="text-sm text-gray-500">Submitted at</dt>
+
+                <dd className="mt-1 text-gray-900">
+                  {formatDateTime(registration.createdAt)}
+                </dd>
               </div>
             </dl>
           </section>
@@ -262,7 +382,7 @@ export default function RegistrationDetailsPage() {
 
               {registration.guestPurpose && (
                 <div>
-                  <dt className="text-sm text-gray-500">Joining participant</dt>
+                  <dt className="text-sm text-gray-500">Who is joining</dt>
 
                   <dd className="mt-1 text-gray-900">
                     {registration.guestPurpose}
@@ -355,10 +475,89 @@ export default function RegistrationDetailsPage() {
                 )}
               </div>
 
-              <p className="mt-3 text-xs text-gray-500">
+              {registration.receiptOriginalName && (
+                <p className="mt-3 text-xs text-gray-500">
+                  File: {registration.receiptOriginalName}
+                </p>
+              )}
+
+              <p className="mt-1 text-xs text-gray-500">
                 The secure receipt link expires shortly.
               </p>
             </div>
+          </div>
+        </section>
+
+        <section className="mt-6 rounded-xl bg-white p-6 shadow-sm">
+          <h2 className="text-lg font-semibold text-gray-900">
+            Registration action
+          </h2>
+
+          <div className="mt-5">
+            {actionMessage && (
+              <div className="mb-4 rounded-lg border border-green-200 bg-green-50 px-4 py-3 text-sm text-green-700">
+                {actionMessage}
+              </div>
+            )}
+
+            {actionError && (
+              <div className="mb-4 rounded-lg border border-red-200 bg-red-50 px-4 py-3 text-sm text-red-700">
+                {actionError}
+              </div>
+            )}
+
+            {registration.ticketStatus === "failed" && (
+              <div className="mb-4 rounded-lg border border-amber-200 bg-amber-50 px-4 py-3 text-sm text-amber-800">
+                <p className="font-medium">Ticket email failed</p>
+
+                {registration.ticketError && (
+                  <p className="mt-1">{registration.ticketError}</p>
+                )}
+              </div>
+            )}
+
+            {registration.ticketSent ? (
+              <div className="rounded-lg border border-green-200 bg-green-50 px-4 py-4 text-green-800">
+                <p className="font-semibold">
+                  Registration approved and ticket sent
+                </p>
+
+                {registration.ticketSentAt && (
+                  <p className="mt-1 text-sm">
+                    Sent at {formatDateTime(registration.ticketSentAt)}
+                  </p>
+                )}
+
+                {registration.approvedBy && (
+                  <p className="mt-1 text-sm">
+                    Approved by {registration.approvedBy}
+                  </p>
+                )}
+              </div>
+            ) : (
+              <button
+                type="button"
+                onClick={handleApproveAndSend}
+                disabled={
+                  isApproving ||
+                  registration.ticketStatus === "sending" ||
+                  registration.status === "rejected"
+                }
+                className="rounded-lg bg-gray-900 px-5 py-3 font-semibold text-white hover:bg-gray-800 disabled:cursor-not-allowed disabled:opacity-60"
+              >
+                {isApproving || registration.ticketStatus === "sending"
+                  ? "Approving and sending..."
+                  : registration.ticketStatus === "failed"
+                    ? "Retry Ticket Email"
+                    : "Approve & Send Ticket"}
+              </button>
+            )}
+
+            {registration.status === "rejected" && (
+              <p className="mt-3 text-sm text-red-700">
+                A rejected registration cannot be approved.
+              </p>
+            )}
           </div>
         </section>
       </section>

@@ -50,9 +50,25 @@ export async function GET(request: Request, context: RouteContext) {
     }
 
     const receiptUrl =
-      typeof data.receiptPublicId === "string"
+      typeof data.receiptPublicId === "string" && data.receiptPublicId
         ? generateReceiptUrl(data.receiptPublicId)
         : null;
+
+    const ticketStatus =
+      typeof data.ticketStatus === "string"
+        ? data.ticketStatus
+        : data.ticketSent === true
+          ? "sent"
+          : "not_sent";
+
+    const ticketError =
+      typeof data.ticketError === "string" ? data.ticketError : null;
+
+    const ticketSentAt = data.ticketSentAt?.toDate?.()?.toISOString() ?? null;
+
+    const createdAt = data.createdAt?.toDate?.()?.toISOString() ?? null;
+
+    const approvedAt = data.approvedAt?.toDate?.()?.toISOString() ?? null;
 
     return NextResponse.json({
       success: true,
@@ -67,7 +83,7 @@ export async function GET(request: Request, context: RouteContext) {
 
         hasAdditionalAttendees: data.hasAdditionalAttendees,
 
-        guestPurpose: data.guestPurpose,
+        guestPurpose: data.guestPurpose ?? null,
 
         alumnaeCount: data.alumnaeCount,
 
@@ -87,19 +103,42 @@ export async function GET(request: Request, context: RouteContext) {
 
         amountPaid: data.amountPaid,
 
-        receiptOriginalName: data.receiptOriginalName,
+        receiptOriginalName: data.receiptOriginalName ?? null,
 
         receiptUrl,
 
-        status: data.status,
+        status: data.status ?? "pending",
 
-        rejectionReason: data.rejectionReason,
+        rejectionReason: data.rejectionReason ?? null,
 
-        ticketSent: data.ticketSent,
+        qrToken: typeof data.qrToken === "string" ? data.qrToken : null,
 
-        checkedIn: data.checkedIn,
+        ticketSent: data.ticketSent === true,
 
-        createdAt: data.createdAt?.toDate?.()?.toISOString() ?? null,
+        ticketStatus,
+
+        ticketError,
+
+        ticketSentAt,
+
+        ticketEmailId:
+          typeof data.ticketEmailId === "string" ? data.ticketEmailId : null,
+
+        approvedAt,
+
+        approvedBy:
+          typeof data.approvedBy === "string" ? data.approvedBy : null,
+
+        checkedIn: data.checkedIn === true,
+
+        checkedInAt: data.checkedInAt?.toDate?.()?.toISOString() ?? null,
+
+        checkedInDeviceId:
+          typeof data.checkedInDeviceId === "string"
+            ? data.checkedInDeviceId
+            : null,
+
+        createdAt,
       },
     });
   } catch (error) {

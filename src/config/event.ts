@@ -6,7 +6,7 @@ export const eventConfig = {
   pricing: {
     alumnae: 4000,
     adult: 2500,
-    child: 1500,
+    child: 0,
   },
 
   attendance: {

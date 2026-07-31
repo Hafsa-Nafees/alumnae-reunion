@@ -237,24 +237,25 @@ export default function RegistrationPage() {
   }
 
   return (
-    <main className="min-h-screen bg-gray-100 px-4 py-10">
-      <section className="mx-auto max-w-2xl rounded-xl bg-white p-6 shadow-sm sm:p-8">
-        <div className="border-b border-gray-200 pb-6">
-          <p className="text-sm font-semibold uppercase tracking-wide text-gray-500">
+    <main className="min-h-screen bg-[linear-gradient(135deg,#f8fafc_0%,#eef2ff_100%)] px-4 py-8 sm:px-6 lg:px-8">
+      <section className="mx-auto max-w-3xl overflow-hidden rounded-3xl border border-gray-200 bg-white shadow-[0_20px_60px_-20px_rgba(15,23,42,0.25)]">
+        <div className="bg-linear-to-r from-gray-900 via-gray-800 to-gray-700 px-6 py-8 text-white sm:px-8">
+          <p className="text-sm font-semibold uppercase tracking-[0.3em] text-gray-300">
             Ceylon Ladies&apos; Campus
           </p>
 
-          <h1 className="mt-2 text-3xl font-bold text-gray-900">
+          <h1 className="mt-3 text-3xl font-bold sm:text-4xl">
             {eventConfig.name}
           </h1>
 
-          <p className="mt-2 text-gray-600">
-            Complete the form below to register for the reunion.
+          <p className="mt-3 max-w-2xl text-sm text-gray-200 sm:text-base">
+            Complete the form below to reserve your place for the reunion and
+            share your payment details.
           </p>
         </div>
 
-        <form className="mt-8 space-y-8" onSubmit={handleSubmit}>
-          <div>
+        <form className="space-y-8 px-6 py-8 sm:px-8" onSubmit={handleSubmit}>
+          <div className="rounded-2xl border border-gray-200 bg-gray-50/70 p-5 sm:p-6">
             <h2 className="text-xl font-semibold text-gray-900">
               Alumnae details
             </h2>
@@ -343,12 +344,12 @@ export default function RegistrationPage() {
             </div>
           </div>
 
-          <div className="border-t border-gray-200 pt-8">
+          <div className="rounded-2xl border border-gray-200 bg-white p-5 sm:p-6">
             <h2 className="text-xl font-semibold text-gray-900">
               Attendance details
             </h2>
 
-            <div className="mt-5 rounded-lg border border-gray-200 p-4">
+            <div className="mt-5 rounded-xl border border-gray-200 bg-gray-50 p-4">
               <div className="flex items-center justify-between gap-4">
                 <div>
                   <p className="font-medium text-gray-900">Alumnae member</p>
@@ -369,7 +370,7 @@ export default function RegistrationPage() {
                 Will anyone else be joining you?
               </legend>
 
-              <div className="mt-3 flex gap-6">
+              <div className="mt-3 flex flex-wrap gap-6">
                 <label className="flex items-center gap-2">
                   <input
                     type="radio"
@@ -395,7 +396,7 @@ export default function RegistrationPage() {
             </fieldset>
 
             {hasAdditionalAttendees && (
-              <div className="mt-6 grid gap-5">
+              <div className="mt-6 grid gap-5 rounded-xl border border-gray-200 bg-gray-50 p-4 sm:p-5">
                 <div>
                   <label
                     htmlFor="guestPurpose"
@@ -481,12 +482,12 @@ export default function RegistrationPage() {
             )}
           </div>
 
-          <div className="border-t border-gray-200 pt-8">
+          <div className="rounded-2xl border border-gray-200 bg-gray-50/80 p-5 sm:p-6">
             <h2 className="text-xl font-semibold text-gray-900">
               Payment summary
             </h2>
 
-            <div className="mt-5 space-y-3 rounded-lg bg-gray-50 p-5">
+            <div className="mt-5 space-y-3 rounded-xl bg-white p-5 shadow-sm">
               <div className="flex justify-between gap-4">
                 <span className="text-gray-600">Alumnae member</span>
 
@@ -570,7 +571,7 @@ export default function RegistrationPage() {
             </div>
           </div>
 
-          <div className="mt-6">
+          <div className="rounded-2xl border border-gray-200 bg-white p-5 sm:p-6">
             <label
               htmlFor="receipt"
               className="mb-2 block text-sm font-medium text-gray-700"
@@ -584,7 +585,7 @@ export default function RegistrationPage() {
               type="file"
               accept="image/jpeg,image/png,image/webp"
               onChange={handleReceiptChange}
-              className="block w-full rounded-lg border border-gray-300 px-3 py-2.5 text-sm text-gray-700 file:mr-4 file:rounded-md file:border-0 file:bg-gray-100 file:px-4 file:py-2 file:font-medium file:text-gray-700 hover:file:bg-gray-200"
+              className="block w-full rounded-xl border border-gray-300 bg-gray-50 px-3 py-2.5 text-sm text-gray-700 file:mr-4 file:rounded-md file:border-0 file:bg-gray-200 file:px-4 file:py-2 file:font-medium file:text-gray-700 hover:file:bg-gray-300"
               required
             />
 
@@ -601,7 +602,7 @@ export default function RegistrationPage() {
             )}
           </div>
 
-          <div className="border-t border-gray-200 pt-8">
+          <div className="rounded-2xl border border-gray-200 bg-gray-50 p-5">
             <label className="flex items-start gap-3">
               <input
                 type="checkbox"
@@ -623,7 +624,7 @@ export default function RegistrationPage() {
           {formError && (
             <div
               role="alert"
-              className="rounded-lg border border-red-200 bg-red-50 px-4 py-3 text-sm font-medium text-red-700"
+              className="rounded-xl border border-red-200 bg-red-50 px-4 py-3 text-sm font-medium text-red-700"
             >
               {formError}
             </div>
@@ -632,11 +633,23 @@ export default function RegistrationPage() {
           <button
             type="submit"
             disabled={isSubmitting}
-            className="w-full rounded-lg bg-gray-900 px-5 py-3 font-semibold text-white hover:bg-gray-800 disabled:cursor-not-allowed disabled:opacity-60"
+            className="w-full rounded-xl bg-gray-900 px-5 py-3.5 font-semibold text-white transition hover:bg-gray-800 disabled:cursor-not-allowed disabled:opacity-60"
           >
             {isSubmitting ? "Submitting..." : "Submit Registration"}
           </button>
         </form>
+
+        <footer className="border-t border-gray-200 bg-gray-50 px-6 py-4 text-center text-sm text-gray-600 sm:px-8">
+          <span>Powered by:</span>{" "}
+          <a
+            href="https://tandhlabs.com"
+            target="_blank"
+            rel="noreferrer"
+            className="font-semibold text-gray-900 transition hover:text-gray-700"
+          >
+            tandhlabs.com
+          </a>
+        </footer>
       </section>
     </main>
   );
