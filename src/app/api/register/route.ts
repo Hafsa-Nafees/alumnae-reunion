@@ -2,7 +2,7 @@ import { FieldValue } from "firebase-admin/firestore";
 import { NextResponse } from "next/server";
 
 import { eventConfig } from "@/config/event";
-import { adminFirestore } from "@/lib/firebase-admin";
+import { getAdminFirestore } from "@/lib/firebase-admin";
 import { deleteReceipt, uploadReceipt } from "@/lib/cloudinary-upload";
 import { calculatePrice } from "@/lib/pricing";
 import { generateRegistrationId } from "@/lib/registration-id";
@@ -120,6 +120,7 @@ export async function POST(request: Request) {
     const price = calculatePrice(adultCount, childCount);
 
     const registrationId = generateRegistrationId();
+    const adminFirestore = getAdminFirestore();
 
     const receiptBuffer = Buffer.from(await receipt.arrayBuffer());
 

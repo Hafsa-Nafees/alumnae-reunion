@@ -1,6 +1,6 @@
 import "server-only";
 
-import { adminAuth } from "@/lib/firebase-admin";
+import { getAdminAuth } from "@/lib/firebase-admin";
 
 const ADMIN_EMAIL = "hafsanafees21@gmail.com";
 
@@ -10,6 +10,7 @@ export async function verifyAdminToken(authorizationHeader: string | null) {
   }
 
   const idToken = authorizationHeader.slice("Bearer ".length);
+  const adminAuth = getAdminAuth();
 
   const decodedToken = await adminAuth.verifyIdToken(idToken);
 

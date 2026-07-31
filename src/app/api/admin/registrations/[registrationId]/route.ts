@@ -1,6 +1,6 @@
 import { NextResponse } from "next/server";
 
-import { adminFirestore } from "@/lib/firebase-admin";
+import { getAdminFirestore } from "@/lib/firebase-admin";
 import { generateReceiptUrl } from "@/lib/cloudinary-upload";
 import { verifyAdminToken } from "@/lib/verify-admin";
 
@@ -16,6 +16,7 @@ export async function GET(request: Request, context: RouteContext) {
   try {
     await verifyAdminToken(request.headers.get("authorization"));
 
+    const adminFirestore = getAdminFirestore();
     const { registrationId } = await context.params;
 
     const registrationSnapshot = await adminFirestore

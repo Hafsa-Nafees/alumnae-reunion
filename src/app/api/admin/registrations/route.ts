@@ -1,6 +1,6 @@
 import { NextResponse } from "next/server";
 
-import { adminFirestore } from "@/lib/firebase-admin";
+import { getAdminFirestore } from "@/lib/firebase-admin";
 import { verifyAdminToken } from "@/lib/verify-admin";
 
 export const runtime = "nodejs";
@@ -8,6 +8,8 @@ export const runtime = "nodejs";
 export async function GET(request: Request) {
   try {
     await verifyAdminToken(request.headers.get("authorization"));
+
+    const adminFirestore = getAdminFirestore();
 
     const snapshot = await adminFirestore
       .collection("registrations")

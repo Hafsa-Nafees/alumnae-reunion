@@ -1,7 +1,7 @@
 import { FieldValue } from "firebase-admin/firestore";
 import { NextResponse } from "next/server";
 
-import { adminFirestore } from "@/lib/firebase-admin";
+import { getAdminFirestore } from "@/lib/firebase-admin";
 import { generateQrToken } from "@/lib/qr-ticket";
 import { sendTicketEmail } from "@/lib/ticket-email";
 import { verifyAdminToken } from "@/lib/verify-admin";
@@ -38,6 +38,7 @@ export async function POST(request: Request, context: RouteContext) {
   try {
     const admin = await verifyAdminToken(request.headers.get("authorization"));
 
+    const adminFirestore = getAdminFirestore();
     const params = await context.params;
     registrationId = params.registrationId;
 
@@ -166,6 +167,8 @@ export async function POST(request: Request, context: RouteContext) {
       ].includes(errorMessage)
     ) {
       try {
+        const adminFirestore = getAdminFirestore();
+
         await adminFirestore
           .collection("registrations")
           .doc(registrationId)
