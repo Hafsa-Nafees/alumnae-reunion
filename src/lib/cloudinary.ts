@@ -13,16 +13,16 @@ const missingConfigValues = [
 ].filter((value): value is string => Boolean(value));
 
 if (missingConfigValues.length > 0) {
-  throw new Error(
-    `Missing Cloudinary configuration: ${missingConfigValues.join(", ")}`,
+  console.warn(
+    `Cloudinary configuration is incomplete: ${missingConfigValues.join(", ")}`,
   );
+} else {
+  cloudinary.config({
+    cloud_name: cloudName,
+    api_key: apiKey,
+    api_secret: apiSecret,
+    secure: true,
+  });
 }
-
-cloudinary.config({
-  cloud_name: cloudName,
-  api_key: apiKey,
-  api_secret: apiSecret,
-  secure: true,
-});
 
 export { cloudinary };
